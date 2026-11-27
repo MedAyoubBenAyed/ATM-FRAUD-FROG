@@ -10,8 +10,8 @@
     "node_key": "../certs/fog_a.key"
   },
   "peers": {
-    "fog_b_url": "https://127.0.0.1:8002",
-    "fog_c_url": "https://127.0.0.1:8003"
+    "fog_b_url": "https://172.20.10.2:8002",
+    "fog_c_url": "https://172.20.10.3:8003"
   },
   "resilience": {
     "sync_interval_s": 30,

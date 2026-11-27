@@ -297,8 +297,18 @@ async def process_transaction(tx: TransactionRequest):
     db.commit()
 
     latency_a_ms = (time.perf_counter_ns() - t0) / 1e6
-    log.info("TX %-12s | carte %-10s | %.0f DT | score=%.4f | %.2f ms",
-             tx.tx_id, tx.card_id, tx.amount, score, latency_a_ms)
+    ia_status = "!! ANOMALIE IA DETECTEE !!" if block else "COMPORTEMENT NORMAL (CONFORME)"
+
+    print(f"""
++------------------------------------------------------------------------------+
+| [FOG-A] TRANSACTION RECUE : {tx.tx_id:<12} | Carte: {tx.card_id:<14} | {tx.amount:>6.1f} DT |
+|   Localisation : {tx.city} ({tx.atm_id or 'GAB'})
+|   Analyse IA   : Score = {score:.4f}  |  Seuil Alerte = {scorer.threshold:.3f}
+|   Statut IA    : [{ia_status}]  (Temps: {latency_a_ms:.2f} ms)
++------------------------------------------------------------------------------+
+| [COMMUNICATION MESH - mTLS + JWT]
+|   -> [A -> B] POST /analyze      (Verification Spatio-Temporelle)
+|   -> [A -> C] POST /submit_score (Transmission directe score IA a Fog C)""")
 
     fog_a_result = FogAResult(score=round(score, 4), block=block)
     payload_b = TransactionToFogB(tx_id=tx.tx_id, card_id=tx.card_id,
@@ -356,6 +366,10 @@ async def process_transaction(tx: TransactionRequest):
     # 3. Extraire geo result
     fog_b_result = fog_b_data.get("fog_b", {}) if fog_b_data else {}
     impossible_travel = fog_b_result.get("impossible_travel", False)
+    geo_status = "!! VOYAGE IMPOSSIBLE !!" if impossible_travel else "DEPLACEMENT CONFORME"
+
+    print(f"""|   <- [B -> A] Reponse Fog B     : Vitesse={fog_b_result.get('speed_kmh', 0):.0f} km/h | [{geo_status}]
+|   -> [A -> C] POST /decide       (Demande de correlation globale a Fog C)""")
 
     # 4. Demander la decision finale a Fog C (qui a recu score via A->C et geo via B->C)
     decide_payload = {
@@ -384,16 +398,20 @@ async def process_transaction(tx: TransactionRequest):
             final_decision = resp.json()
             fog_c_reachable = True
             source = "fog_c"
-            log.info("TX %-12s | [A<->C] Decision Fog C : %s",
-                     tx.tx_id, final_decision.get("decision"))
     except Exception as exc:
         log.warning("TX %-12s | Fog C injoignable (%s) -- decision locale Fog A",
                     tx.tx_id, exc)
         final_decision = make_decision(score, impossible_travel)
         _store_offline(tx.tx_id, tx.card_id, tx.amount, tx.city,
                        tx.timestamp, score, impossible_travel, final_decision)
-        log.info("TX %-12s | Decision locale A : %s (%s)",
-                 tx.tx_id, final_decision["decision"], final_decision["reason"])
+
+    print(f"""+------------------------------------------------------------------------------+
+| [DECISION FINALE - Source: {source.upper()}]
+|   DECISION : [{final_decision.get('decision')}]
+|   MOTIF    : {final_decision.get('reason')}
+|   ACTION   : {final_decision.get('action')}
++------------------------------------------------------------------------------+
+""")
 
     return {
         "tx_id": tx.tx_id,
@@ -422,6 +440,7 @@ async def receive_decision(
     """
     log.info("TX %-12s | [C->A] Broadcast reçu de Fog C : %s (%s)",
              data.tx_id, data.decision, data.reason)
+    print(f"\n>>> [FOG-A] [BROADCAST RECU DE FOG-C] TX {data.tx_id} -> DECISION GLOBALE: [{data.decision}] ({data.reason})\n")
     return {"status": "acknowledged", "node": NODE_ID}
 
 

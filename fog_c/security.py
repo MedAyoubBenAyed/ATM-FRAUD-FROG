@@ -55,8 +55,8 @@ class NodeAuth:
             "iss": self.node_id,         # Emetteur (ex: "fog_a")
             "aud": audience,              # Destinataire (ex: "fog_b")
             "tx_id": tx_id,              # Identifiant de la transaction (tracabilite)
-            "iat": now,                   # Instant d'emission
-            "exp": now + TOKEN_EXPIRY_S,  # Expiration (anti-replay)
+            "iat": now - 30,              # Tolérance de 30s pour dérive d'horloge entre PC
+            "exp": now + TOKEN_EXPIRY_S + 30,  # Expiration (anti-replay)
         }
         token = jwt.encode(payload, self.secret, algorithm=ALGORITHM)
         log.info("[SEC-JWT-OUT] Token genere: %s -> %s | tx_id=%s | exp=+%ds",
@@ -77,7 +77,7 @@ class NodeAuth:
         Verifie :
           1. La signature (cle secrete partagee).
           2. L'audience (aud == node_id de ce noeud).
-          3. L'expiration (exp > maintenant).
+          3. L'expiration (exp > maintenant avec leeway de 60s pour synchro horaire).
           4. L'emetteur (iss == expected_issuer).
 
         Raises jwt.InvalidTokenError si l'un des controles echoue.
@@ -87,6 +87,7 @@ class NodeAuth:
             self.secret,
             algorithms=[ALGORITHM],
             audience=self.node_id,   # Rejet si le token n'est pas destine a ce noeud
+            leeway=60,               # Tolérance de 60s pour dérive d'horloge entre les 3 PC
         )
         actual_issuer = decoded.get("iss", "")
         if actual_issuer != expected_issuer:

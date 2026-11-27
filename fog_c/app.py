@@ -246,6 +246,8 @@ async def submit_score(
         "card_id": report.card_id, "amount": report.amount,
         "timestamp": report.timestamp, "city": report.city, "atm_id": report.atm_id,
     }
+    ia_flag = "ANOMALIE IA" if report.block else "CONFORME"
+    print(f"--> [FOG-C] [FLUX DIRECT A -> C] TX {report.tx_id} | Score IA = {report.score:.4f} (Seuil={BEHAVIOR_THRESHOLD:.3f}) -> [{ia_flag}]")
     log.info("TX %-12s | [A->C] Score IA reçu directement : %.4f | pending=%s",
              report.tx_id, report.score,
              list(_pending[report.tx_id].keys()))
@@ -272,6 +274,8 @@ async def submit_geo(
         "time_delta_s": report.time_delta_s,
     }
     travel_flag = "!! IMPOSSIBLE" if report.impossible_travel else "OK"
+    geo_flag = "VOYAGE IMPOSSIBLE" if report.impossible_travel else "CONFORME"
+    print(f"--> [FOG-C] [FLUX DIRECT B -> C] TX {report.tx_id} | Vitesse = {report.speed_kmh:.1f} km/h (Seuil Max={MAX_SPEED_KMH:.0f}) | Distance = {report.distance_km:.1f} km -> [{geo_flag}]")
     log.info("TX %-12s | [B->C] Rapport geo reçu directement : %.0f km %.0f km/h %s | pending=%s",
              report.tx_id, report.distance_km, report.speed_kmh, travel_flag,
              list(_pending[report.tx_id].keys()))
@@ -327,6 +331,30 @@ async def decide_endpoint(
     icon = "!! BLOQUEE" if decision == "BLOCK" else ("?? REVUE" if decision == "REVIEW" else "OK AUTORISEE")
     log.info("TX %-12s | %.0f DT | %s | %s | %.2f ms",
              diag.tx_id, diag.amount, icon, reason, latency_ms)
+
+    ia_verdict = "!! ANOMALIE IA !!" if diag.fog_a.block else "CONFORME (OK)"
+    geo_verdict = "!! VOYAGE IMPOSSIBLE !!" if diag.fog_b.impossible_travel else "CONFORME (OK)"
+    dec_banner = "!! TRANSACTION BLOQUEE !!" if decision == "BLOCK" else "OK TRANSACTION AUTORISEE"
+
+    print(f"""
++==============================================================================+
+| [FOG-C] COORDINATION & CORRELATION GLOBALE : {diag.tx_id:<12} | {diag.amount:>6.1f} DT    |
+|   Client       : Carte {diag.card_id} a {diag.city} ({diag.atm_id or 'GAB'})
+|------------------------------------------------------------------------------|
+| [EVALUATION MULTI-CRITERES DES SEUILS]
+|   1. Rapport Fog A (IA)  : Score = {diag.fog_a.score:.4f}  | Seuil = {BEHAVIOR_THRESHOLD:.3f}   -> [{ia_verdict}]
+|   2. Rapport Fog B (Geo) : Vitesse = {diag.fog_b.speed_kmh:.1f} km/h | Seuil = {MAX_SPEED_KMH:.0f} km/h -> [{geo_verdict}]
+|------------------------------------------------------------------------------|
+| [DECISION FINALE DU COORDINATEUR]
+|   DECISION : [{decision}] -> {dec_banner}
+|   MOTIF    : {reason}
+|   DETAILS  : {details}
++------------------------------------------------------------------------------+
+| [DIFFUSION BROADCAST ASYNCHRONE - mTLS + JWT]
+|   -> [C -> A] Diffusion decision vers Fog A (GAB)
+|   -> [C -> B] Diffusion decision vers Fog B (Geo)
++==============================================================================+
+""")
 
     # Broadcast asynchone vers Fog A et Fog B [liens C->A et C->B]
     asyncio.create_task(_broadcast_decision(diag.tx_id, decision, reason, details))

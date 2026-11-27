@@ -293,10 +293,21 @@ async def analyze(
     update_location(tx.card_id, tx.atm_id, tx.city, tx.timestamp)
 
     latency_ms = (time.perf_counter_ns() - t0) / 1e6
-    travel_flag = "!! IMPOSSIBLE TRAVEL" if fog_b.impossible_travel else "OK"
-    log.info("TX %-12s | %-20s -> %-8s | %.0f km | %.0f km/h | %s | %.2f ms",
-             tx.tx_id, fog_b.previous_city or "--", tx.city,
-             fog_b.distance_km, fog_b.speed_kmh, travel_flag, latency_ms)
+    travel_flag = "!! ALERTE VOYAGE IMPOSSIBLE !!" if fog_b.impossible_travel else "DEPLACEMENT COHERENT (OK)"
+    time_min = (fog_b.time_delta_s or 0) / 60.0
+
+    print(f"""
++------------------------------------------------------------------------------+
+| [FOG-B] ANALYSE SPATIO-TEMPORELLE RECUE : {tx.tx_id:<12} | Carte: {tx.card_id:<14} |
+|   Trajet         : {fog_b.previous_city or 'Premier retrait'} -> {tx.city} ({tx.atm_id or 'GAB'})
+|   Calcul Geo     : Distance = {fog_b.distance_km:.1f} km  |  Delta t = {fog_b.time_delta_s or 0:.0f}s ({time_min:.1f} min)
+|   Vitesse Impl.  : {fog_b.speed_kmh:.1f} km/h  |  Seuil Vitesse Max = {MAX_SPEED_KMH:.0f} km/h
+|   Evaluation     : [{travel_flag}]  (Temps: {latency_ms:.2f} ms)
++------------------------------------------------------------------------------+
+| [COMMUNICATION MESH - mTLS + JWT]
+|   -> [B -> C] POST /submit_geo (Transmission directe du rapport geo a Fog C)
+|   -> [B -> A] Reponse retournee a Fog A (impossible_travel={fog_b.impossible_travel})
++------------------------------------------------------------------------------+""")
 
     # Score comportemental : vient de Fog A, ou du modele de secours si A a envoye 0.0
     behavior_score = tx.fog_a.score
