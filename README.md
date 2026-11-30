@@ -1,30 +1,30 @@
-# 🛡️ Architecture Distribuée Fog Computing pour la Détection de Fraude Bancaire (ATM)
+# Architecture Distribuée Fog Computing pour la Détection de Fraude Bancaire (ATM)
 
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue?logo=python)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-Inference_%3C_1ms-blueviolet?logo=onnx)](https://onnxruntime.ai/)
 [![Security](https://img.shields.io/badge/Security-mTLS%20%2B%20JWT%20HS256-red?logo=jsonwebtokens)](https://jwt.io/)
-[![Architecture](https://img.shields.io/badge/Architecture-Star--Mesh_Fog_Computing-orange)](#-architecture-système)
+[![Architecture](https://img.shields.io/badge/Architecture-Star--Mesh_Fog_Computing-orange)](#architecture-système)
 
 Ce projet implémente une **infrastructure distribuée multi-nœuds Fog Computing** (déployable sur 3 machines physiques ou en local) dédiée à la détection en temps réel (< 30 ms) de fraudes sur distributeurs automatiques de billets (**GAB / ATM**).
 
 ---
 
-## 📑 Sommaire
-- [Points Clés & Innovations](#-points-clés--innovations)
-- [Architecture Système](#-architecture-système)
-- [Arborescence du Projet](#-arborescence-du-projet)
-- [Sécurité & Confiance Zéro](#-sécurité--confiance-zéro)
-- [Résilience & Tolérance aux Pannes](#-résilience--tolérance-aux-pannes)
-- [Déploiement & Installation](#-déploiement--installation)
+## Sommaire
+- [Points Clés & Innovations](#points-clés--innovations)
+- [Architecture Système](#architecture-système)
+- [Arborescence du Projet](#arborescence-du-projet)
+- [Sécurité & Confiance Zéro](#sécurité--confiance-zéro)
+- [Résilience & Tolérance aux Pannes](#résilience--tolérance-aux-pannes)
+- [Déploiement & Installation](#déploiement--installation)
   - [Option A : Démonstration Locale Rapide (1 PC)](#option-a--démonstration-locale-rapide-1-pc)
   - [Option B : Déploiement Réseau Réel (3 PC Physiques)](#option-b--déploiement-réseau-réel-3-pc-physiques)
-- [Scénarios de Test & Démonstration](#-scénarios-de-test--démonstration)
-- [Pipeline Machine Learning (Recherche Offline)](#-pipeline-machine-learning-recherche-offline)
+- [Scénarios de Test & Démonstration](#scénarios-de-test--démonstration)
+- [Pipeline Machine Learning (Recherche Offline)](#pipeline-machine-learning-recherche-offline)
 
 ---
 
-## 🌟 Points Clés & Innovations
+## Points Clés & Innovations
 
 1. **Ultra-Basse Latence (< 30 ms)** : Inférence IA optimisée avec **ONNX Runtime** (< 1 ms) exécutée directement à la périphérie du réseau (Fog), évitant les allers-retours lents vers le Cloud.
 2. **Analyse Spatio-Temporelle Géodésique** : Détection des **voyages impossibles** inter-villes et intra-villes basée sur la formule de **Haversine** et les vitesses maximales autorisées.
@@ -37,7 +37,7 @@ Ce projet implémente une **infrastructure distribuée multi-nœuds Fog Computin
 
 ---
 
-## 🏛️ Architecture Système
+## Architecture Système
 
 ```text
                         ┌─────────────────────────────────┐
@@ -70,18 +70,18 @@ Ce projet implémente une **infrastructure distribuée multi-nœuds Fog Computin
 
 ---
 
-## 📁 Arborescence du Projet
+## Arborescence du Projet
 
 ```text
 ATM-FRAUD-FROG/
 │
-├── certs/                             # 🔐 Certificats mTLS (Root CA, nœuds A, B, C)
+├── certs/                             # Certificats mTLS (Root CA, nœuds A, B, C)
 │   ├── ca.crt / ca.key                # Autorité de certification interne
 │   ├── fog_a.crt / fog_a.key          # Certificat et clé privée Nœud A
 │   ├── fog_b.crt / fog_b.key          # Certificat et clé privée Nœud B
 │   └── fog_c.crt / fog_c.key          # Certificat et clé privée Nœud C
 │
-├── fog_a/                             # 💻 PC 1 : Nœud Fog A (Comportemental IA)
+├── fog_a/                             # PC 1 : Nœud Fog A (Comportemental IA)
 │   ├── app.py                         # API FastAPI (HTTPS, mTLS, JWT)
 │   ├── inference.py                   # Moteur d'inférence ONNX Runtime (< 1 ms)
 │   ├── features.py                    # Extraction des 9 features comportementales
@@ -91,20 +91,20 @@ ATM-FRAUD-FROG/
 │   ├── config.json                    # Adresses IPs des pairs & seuils
 │   └── artifacts/model.onnx           # Modèle Random Forest exporté (2.1 Mo)
 │
-├── fog_b/                             # 💻 PC 2 : Nœud Fog B (Spatio-Temporel)
+├── fog_b/                             # PC 2 : Nœud Fog B (Spatio-Temporel)
 │   ├── app.py                         # API FastAPI Fog B
 │   ├── geo.py                         # Calcul Haversine & coordonnées GABs
 │   ├── decision_engine.py             # Moteur local de repli
 │   ├── security.py                    # Contrôle d'accès inter-nœuds
 │   └── config.json                    # Configuration et seuils de vitesse
 │
-├── fog_c/                             # 💻 PC 3 : Nœud Fog C (Coordinateur & Audit)
+├── fog_c/                             # PC 3 : Nœud Fog C (Coordinateur & Audit)
 │   ├── app.py                         # API FastAPI du coordinateur central
 │   ├── decision_engine.py             # Algorithme de corrélation final
 │   ├── security.py                    # Gestion des identités JWT
 │   └── config.json                    # Configuration centrale
 │
-├── ml/                                # 🧪 Pipeline Machine Learning Offline
+├── ml/                                # Pipeline Machine Learning Offline
 │   ├── generate_dataset.py            # Générateur de dataset ATM (~74 000 transactions)
 │   ├── train.py                       # Entraînement scikit-learn & optimisation coût
 │   ├── evaluate.py                    # Évaluation Fog A seul
@@ -113,16 +113,16 @@ ATM-FRAUD-FROG/
 │   ├── robustness.py                  # Tests de robustesse et drift
 │   └── data/                          # Dataset synthétique réaliste
 │
-├── demo_3pc.py                        # 🚀 Démo locale automatisée (orchestre les 3 nœuds)
-├── demo_resilience.py                 # 🛡️ Démo de tolérance aux pannes (crash de Fog C)
-├── test_reel.py                       # 🧪 Suite de tests unitaires et d'intégration
-├── show_db.py                         # 📊 Visualiseur interactif des bases SQLite
+├── demo_3pc.py                        # Démo locale automatisée (orchestre les 3 nœuds)
+├── demo_resilience.py                 # Démo de tolérance aux pannes (crash de Fog C)
+├── test_reel.py                       # Suite de tests unitaires et d'intégration
+├── show_db.py                         # Visualiseur interactif des bases SQLite
 └── README.md                          # Documentation officielle du projet
 ```
 
 ---
 
-## 🔒 Sécurité & Confiance Zéro
+## Sécurité & Confiance Zéro
 
 Chaque requête transitant entre les nœuds Fog applique une triple protection :
 1. **mTLS (Mutual TLS)** : Chaque serveur vérifie l'authenticité du certificat présenté par le client via le `ca.crt`.
@@ -131,7 +131,7 @@ Chaque requête transitant entre les nœuds Fog applique une triple protection :
 
 ---
 
-## 🛡️ Résilience & Tolérance aux Pannes
+## Résilience & Tolérance aux Pannes
 
 Le système est conçu pour ne jamais interrompre l'expérience bancaire des clients :
 - **Si Fog C tombe en panne** :
@@ -144,7 +144,7 @@ Le système est conçu pour ne jamais interrompre l'expérience bancaire des cli
 
 ---
 
-## 🚀 Déploiement & Installation
+## Déploiement & Installation
 
 ### Prérequis
 - Python 3.10 ou supérieur
@@ -191,7 +191,7 @@ Ce script configure automatiquement les ports locaux (`8001`, `8002`, `8003`), d
 
 ---
 
-## 🧪 Scénarios de Test & Démonstration
+## Scénarios de Test & Démonstration
 
 Vous pouvez exécuter ces commandes directement dans votre terminal PowerShell pour tester les cas clés :
 
@@ -224,7 +224,7 @@ python show_db.py
 
 ---
 
-## 📊 Pipeline Machine Learning (Recherche Offline)
+## Pipeline Machine Learning (Recherche Offline)
 
 Le dossier `ml/` contient l'intégralité du cycle de recherche et de conception du modèle :
 
@@ -241,5 +241,5 @@ Le dossier `ml/` contient l'intégralité du cycle de recherche et de conception
 
 ---
 
-## 👥 Auteurs & Remerciements
+## Auteurs & Remerciements
 Projet réalisé dans le cadre de la recherche sur les architectures distribuées Fog Computing sécurisées pour la prévention des fraudes bancaires temps réel.
