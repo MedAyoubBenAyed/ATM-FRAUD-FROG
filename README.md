@@ -128,6 +128,7 @@ Chaque requête transitant entre les nœuds Fog applique une triple protection :
 1. **mTLS (Mutual TLS)** : Chaque serveur vérifie l'authenticité du certificat présenté par le client via le `ca.crt`.
 2. **Tokens JWT HS256 à courte durée** : Chaque requête inter-nœuds porte un en-tête `Authorization: Bearer <token>` signé contenant l'identité de l'émetteur (`node_id`), l'identifiant de transaction (`tx_id`) et une expiration stricte (60 secondes).
 3. **Contrôle d'accès basé sur le rôle** : Par exemple, l'endpoint `/receive_decision` sur Fog A et Fog B refuse toute requête qui ne provient pas expressément de `fog_c`.
+4. **Analyse de Sécurité CI/CD (Trivy)** : Un workflow GitHub Actions ([.github/workflows/trivy.yml](.github/workflows/trivy.yml)) exécute automatiquement **Trivy** à chaque `push` ou `pull_request` pour détecter les vulnérabilités (CVEs), les secrets exposés et les mauvaises configurations.
 
 ---
 
@@ -238,6 +239,34 @@ Le dossier `ml/` contient l'intégralité du cycle de recherche et de conception
 3. **Export ONNX (`export_onnx.py`)** :
    - Conversion du pipeline Scikit-Learn en graphe d'opérations **ONNX**.
    - Réduction de la taille à **2.1 Mo** et inférence en moins de **1 ms** sans dépendance lourde à scikit-learn en production.
+
+---
+
+## Déploiement Conteneurisé (Docker Compose)
+
+Le fichier [docker-compose.yml](docker-compose.yml) permet de lancer les 3 nœuds Fog (`fog_a`, `fog_b`, `fog_c`) dans des **conteneurs isolés** sur une seule machine :
+
+```bash
+docker compose up --build
+```
+
+**Avantages par rapport à `demo_3pc.py` :**
+- **Isolation complète** : Chaque nœud possède son propre environnement Python et ses dépendances, contrairement à `demo_3pc.py` qui lance 3 processus locaux sur le même environnement.
+- **Réseau virtuel dédié (`fog_net`)** : Simule fidèlement une architecture distribuée multi-machines sur un seul PC.
+- **Portabilité & Reproductibilité** : Fonctionne de manière identique sur n'importe quel serveur ou poste de développement, et s'intègre directement avec **Trivy** pour l'analyse de sécurité des conteneurs.
+
+---
+
+## Déploiement Multi-Serveurs (Ansible)
+
+Pour automatiser le déploiement sur 3 machines physiques ou virtuelles via SSH, utilisez le playbook Ansible :
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+```
+
+- [ansible/inventory.ini](ansible/inventory.ini) : Définit les adresses IP et ports des 3 nœuds (`fog_a`, `fog_b`, `fog_c`).
+- [ansible/deploy.yml](ansible/deploy.yml) : Installe Python/pip, copie le code et les certificats mTLS (`certs/`), puis installe les dépendances `requirements.txt` sur chaque serveur.
 
 ---
 

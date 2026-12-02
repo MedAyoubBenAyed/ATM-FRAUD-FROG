@@ -1,0 +1,33 @@
+---
+- name: Deploy ATM-FRAUD-FROG Fog Nodes
+  hosts: fog_nodes
+  become: true
+  tasks:
+    - name: Ensure Python3 and pip are installed
+      apt:
+        name:
+          - python3
+          - python3-pip
+        state: present
+        update_cache: yes
+
+    - name: Create application directory
+      file:
+        path: "/opt/atm-fraud-frog/{{ node_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy node source code
+      copy:
+        src: "../{{ node_dir }}/"
+        dest: "/opt/atm-fraud-frog/{{ node_dir }}/"
+
+    - name: Copy mTLS certificates
+      copy:
+        src: "../certs/"
+        dest: "/opt/atm-fraud-frog/certs/"
+        mode: "0600"
+
+    - name: Install Python dependencies
+      pip:
+        requirements: "/opt/atm-fraud-frog/{{ node_dir }}/requirements.txt"
